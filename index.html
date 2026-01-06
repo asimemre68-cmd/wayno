@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>NoWay</title>
+    
+    <meta name="description" content="Strateji ve zeka oyunu NoWay. Arkadaşlarınla veya Bota karşı oyna!">
+    <meta name="theme-color" content="#1e3a0f">
+    
+    <meta property="og:title" content="NoWay">
+    <meta property="og:description" content="Hemen oyna! Arkadaşlarına meydan oku.">
+    <meta property="og:image" content="https://asimemre68.github.io/NoWay/icon.png">
+    <meta property="og:url" content="https://asimemre68.github.io/NoWay/">
+    <meta property="og:type" content="website">
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="icon" type="image/png" href="icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rye&family=Roboto:wght@400;500;700&display=swap');
+
+        :root {
+            --bg-felt: #1e3a0f; --wood-dark: #3e2723; --wood-surface: #8d6e63;
+            --p1-color: #b71c1c; --p2-color: #0d47a1; --wall-color: #5d4037; --text-gold: #ffecb3;
+            --base-size: 390px; --cell-size: 34px; --gap-size: 8px; --pad-size: 12px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Roboto', sans-serif; background-color: var(--bg-felt);
+            background-image: url("https://www.transparenttextures.com/patterns/felt.png"), radial-gradient(circle, #2e521b, #1a300d);
+            color: var(--text-gold); margin: 0; height: 100dvh; width: 100vw; overflow: hidden;
+            user-select: none; touch-action: manipulation; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+        }
+
+        /* --- SPLASH SCREEN --- */
+        #splash-screen {
+            position: fixed; inset: 0; z-index: 9999; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(circle, #2e521b, #000000);
+            transition: opacity 0.5s ease; gap: 20px;
+        }
+        
+        .splash-btn {
+            font-family: 'Rye', serif; font-size: 1.5rem; padding: 20px 40px;
+            border-radius: 12px; border: none; cursor: pointer;
+            background: linear-gradient(to bottom, #ffca28, #ff6f00);
+            color: #3e2723; text-shadow: 0 1px 0 rgba(255,255,255,0.4);
+            box-shadow: 0 0 20px rgba(255, 193, 7, 0.4), 0 6px 0 #e65100;
+            animation: pulseBtn 1.5s infinite;
+            text-transform: uppercase; letter-spacing: 2px;
+        }
+        .splash-btn:active { transform: translateY(6px); box-shadow: 0 0 10px rgba(255,193,7,0.2); }
+
+        /* UYGULAMAYI YÜKLE BUTONU */
+        .install-btn {
+            font-family: 'Roboto', sans-serif; font-weight: bold; font-size: 1rem;
+            padding: 12px 25px; border-radius: 25px; border: 2px solid rgba(255,255,255,0.3);
+            background: rgba(33, 150, 243, 0.2); color: #fff; cursor: pointer;
+            display: none; /* Başlangıçta gizli */
+            text-transform: uppercase; letter-spacing: 1px;
+            transition: all 0.2s;
+        }
+        .install-btn:active { background: rgba(33, 150, 243, 0.5); transform: scale(0.95); }
+
+        @keyframes pulseBtn {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- MENÜ --- */
+        #menu-screen { position: absolute; inset: 0; z-index: 200; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(20, 40, 10, 0.95); backdrop-filter: blur(5px); }
+        .menu-title { font-family: 'Rye', serif; font-size: 4.5rem; color: #ffecb3; text-shadow: 0px 4px 0px #5d4037, 0px 8px 10px rgba(0,0,0,0.6); margin-bottom: 40px; letter-spacing: 2px; transform: rotate(-2deg); }
+        .menu-box { background: linear-gradient(to bottom, #5d4037, #3e2723); padding: 25px; border-radius: 16px; width: 85%; max-width: 350px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.8), inset 0 2px 2px rgba(255,255,255,0.2), 0 0 0 4px #281a15; border: 2px solid #8d6e63; }
+
+        .header-btn {
+            position: absolute; top: 20px; width: 50px; height: 50px; border-radius: 50%;
+            background: linear-gradient(145deg, #8d6e63, #5d4037);
+            color: #ffecb3; font-family: 'Rye'; font-size: 1.5rem;
+            border: 2px solid #3e2723; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            display: flex; align-items: center; justify-content: center; z-index: 250;
+        }
+        .header-btn:active { transform: scale(0.95); }
+        #btn-rules { right: 20px; }
+        #btn-sound { right: 80px; font-size: 1.2rem; }
+
+        #rules-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 400px; background: #e0c097; color: #3e2723; padding: 25px; border-radius: 8px; z-index: 300; box-shadow: 0 20px 60px rgba(0,0,0,0.9), 0 0 0 10px #5d4037; font-family: 'Roboto'; line-height: 1.5; display: none; }
+        .rules-header { font-family: 'Rye'; font-size: 1.8rem; text-align: center; margin-bottom: 15px; border-bottom: 2px solid #5d4037; padding-bottom: 10px; }
+        .rules-list { padding-left: 20px; margin-bottom: 20px; font-size: 0.95rem; }
+        #rules-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 290; display: none; }
+
+        .btn-menu { font-family: 'Rye', serif; padding: 18px; font-size: 1.2rem; border-radius: 8px; border: none; color: #3e2723; cursor: pointer; position: relative; text-transform: uppercase; letter-spacing: 1px; background: linear-gradient(to bottom, #d7ccc8, #a1887f); box-shadow: 0 6px 0 #5d4037, 0 12px 15px rgba(0,0,0,0.4); transition: all 0.1s; }
+        .btn-menu:active { transform: translateY(6px); box-shadow: 0 0 0 #5d4037; }
+        .btn-green { background: linear-gradient(to bottom, #a5d6a7, #66bb6a); color: #1b5e20; box-shadow: 0 6px 0 #2e7d32; }
+        .btn-red { background: linear-gradient(to bottom, #ef9a9a, #ef5350); color: #b71c1c; box-shadow: 0 6px 0 #c62828; }
+        .inp-code { background: rgba(0,0,0,0.3); border: 2px solid #8d6e63; color: #ffecb3; font-family: 'Rye'; font-size: 1.8rem; text-align: center; padding: 15px; border-radius: 8px; letter-spacing: 5px; outline: none; margin: 0; width: 100%; }
+
+        #game-interface { display: none; width: 100%; height: 100%; flex-direction: column; justify-content: space-between; align-items: center; }
+        #timer-container { width: 100%; height: 8px; background: #1a2510; position: absolute; top: 0; left: 0; z-index: 100; border-bottom: 1px solid #3e2723; }
+        #timer-bar { width: 100%; height: 100%; background: #ffb300; transition: width 1s linear; }
+        #top-controls-wrapper { width: 100%; background: linear-gradient(to bottom, #3e2723, #281a15); padding: 15px 0; padding-top: max(20px, env(safe-area-inset-top)); box-shadow: 0 5px 20px rgba(0,0,0,0.6); z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 10px; flex-shrink: 0; border-bottom: 2px solid #5d4037; }
+        #status-pill { font-family: 'Roboto'; font-size: 0.9rem; font-weight: 700; color: #d7ccc8; background: rgba(0,0,0,0.3); padding: 6px 20px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        #buttons-row { display: flex; justify-content: center; gap: 20px; width: 100%; }
+        .btn-round { width: 70px; height: 70px; border-radius: 50%; background: linear-gradient(145deg, #6d4c41, #4e342e); color: #d7ccc8; font-size: 1.6rem; display: flex; align-items: center; justify-content: center; box-shadow: 5px 5px 10px rgba(0,0,0,0.5), inset 2px 2px 5px rgba(255,255,255,0.1); cursor: pointer; position: relative; border: 2px solid #3e2723; }
+        .btn-round.active { background: linear-gradient(145deg, #ffca28, #ff6f00); color: #3e2723; transform: scale(1.1); }
+        .badge { position: absolute; bottom: -2px; right: -2px; background: #c62828; color: white; width: 26px; height: 26px; border-radius: 50%; font-size: 0.85rem; font-weight: bold; display: flex; align-items: center; justify-content: center; border: 2px solid #3e2723; }
+
+        #board-wrapper { flex-grow: 1; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+        #game-board { width: var(--base-size); height: var(--base-size); background-color: var(--wood-surface); background-image: url('https://www.transparenttextures.com/patterns/wood-pattern.png'); border-radius: 8px; box-shadow: 0 30px 60px rgba(0,0,0,0.8), 0 0 0 12px #3e2723, inset 0 0 20px rgba(0,0,0,0.5); position: relative; display: grid; grid-template-columns: repeat(9, var(--cell-size)); grid-template-rows: repeat(9, var(--cell-size)); gap: var(--gap-size); padding: var(--pad-size); transform-origin: center center; transition: transform 0.2s ease; touch-action: none; }
+        .cell { width: var(--cell-size); height: var(--cell-size); background-color: rgba(62, 39, 35, 0.4); border-radius: 4px; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.6), inset -1px -1px 2px rgba(255,255,255,0.1); }
+        .pawn { width: 28px; height: 28px; border-radius: 50%; position: absolute; z-index: 20; pointer-events: none; transform: translate(-50%, -50%); transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 5px 8px rgba(0,0,0,0.6), inset 0 3px 5px rgba(255,255,255,0.3); border: 1px solid rgba(0,0,0,0.3); }
+        .p-red { background: linear-gradient(135deg, #e53935, #b71c1c); }
+        .p-blue { background: linear-gradient(135deg, #1e88e5, #0d47a1); }
+        .wall { position: absolute; background-color: var(--wall-color); background-image: linear-gradient(to bottom, #8d6e63, #4e342e); border-radius: 3px; z-index: 15; pointer-events: none; box-shadow: 3px 3px 6px rgba(0,0,0,0.7), inset 1px 1px 0 rgba(255,255,255,0.2); border: 1px solid #3e2723; }
+        .ghost-wall { position: absolute; background: transparent; z-index: 30; pointer-events: none; display: none; border: 3px solid #ffd700; box-shadow: 0 0 10px #ffd700, inset 0 0 5px #ffd700; border-radius: 4px; }
+        .ghost-wall.invalid { border-color: #ff1744; box-shadow: 0 0 10px #ff1744, inset 0 0 5px #ff1744; }
+
+        #footer-info { padding: 15px; font-size: 1rem; color: rgba(255,255,255,0.5); flex-shrink: 0; margin-bottom: env(safe-area-inset-bottom); font-family: 'Rye', serif; }
+        .modal { position: fixed; inset: 0; width: 100vw; height: 100dvh; background: rgba(30, 20, 15, 0.98); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <audio id="bg-music" loop>
+        <source src="muzik.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="splash-screen">
+        <div class="menu-title" style="font-size: 5rem; margin-bottom: 50px;">NoWay</div>
+        <button id="btn-start-game" class="splash-btn" onclick="enterGame()">OYUNA BAŞLA</button>
+        <button id="btn-install" class="install-btn" onclick="installApp()">📲 UYGULAMAYI YÜKLE</button>
+    </div>
+
+    <div id="rules-overlay" onclick="closeRules()"></div>
+    <div id="rules-modal">
+        <div class="rules-header">KURALLAR</div>
+        <ul class="rules-list">
+            <li><strong>AMAÇ:</strong> Karşı kıyıya ilk ulaşan kazanır.</li>
+            <li><strong>HAREKET:</strong> 1 kare oynat. Rakibin dibindeysen üzerinden atlayabilirsin.</li>
+            <li><strong>DUVARLAR:</strong> Rakibi engellemek için duvar koy. Yol tamamen kapatılamaz!</li>
+            <li><strong>SÜRE:</strong> 10 saniye süren var.</li>
+        </ul>
+        <button class="btn-menu btn-green" style="width:100%; padding:12px;" onclick="closeRules()">ANLADIM</button>
+    </div>
+
+    <div id="menu-screen">
+        <button id="btn-sound" class="header-btn" onclick="toggleSound()">🔊</button>
+        <button id="btn-rules" class="header-btn" onclick="openRules()">?</button>
+        
+        <div class="menu-title">NoWay</div>
+        <div class="menu-box" id="main-menu">
+            <button class="btn-menu btn-main" style="width:100%" onclick="window.startBotGame()">TEK OYUNCU</button>
+            <button class="btn-menu btn-main" style="width:100%" onclick="window.showOnlineMenu()">ONLINE OYNA</button>
+        </div>
+        <div class="menu-box hidden" id="online-menu">
+            <button class="btn-menu btn-main" style="width:100%" onclick="window.createRoom()">ODA KUR</button>
+            <div style="text-align:center; color:rgba(255,255,255,0.5); font-family:'Roboto'; margin:10px 0;">- VEYA -</div>
+            <input type="text" id="room-code-input" class="inp-code" placeholder="KOD" pattern="[0-9]*" inputmode="numeric">
+            <button class="btn-menu btn-green" style="width:100%" onclick="window.joinRoom()">KATIL</button>
+            <button class="btn-menu btn-red" style="width:100%" onclick="location.reload()">GERİ</button>
+        </div>
+        <div class="menu-box hidden" id="waiting-area">
+            <div style="color:rgba(255,255,255,0.7); text-align:center;">ODA KODU</div>
+            <div id="display-code" style="font-size:3rem; color:#ffecb3; text-align:center; font-family:'Rye'; margin:15px 0; text-shadow: 2px 2px 0 #3e2723;">----</div>
+            <div style="color:#81c784; text-align:center; font-weight:bold; animation:pulse 1s infinite;">RAKİP BEKLENİYOR...</div>
+            <button class="btn-menu btn-red" style="width:100%; margin-top:20px;" onclick="location.reload()">İPTAL</button>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="modal hidden">
+        <h1 id="winner-txt" style="font-family:'Rye'; font-size:3rem; color:#ffecb3; margin-bottom:30px; text-align:center; width:100%;">KAZANAN</h1>
+        <button class="btn-menu btn-green" onclick="window.hardReset()" style="min-width: 200px;">TEKRAR OYNA</button>
+        <button class="btn-menu btn-red" style="margin-top:20px; min-width: 200px;" onclick="window.returnToMenu()">MENÜYE DÖN</button>
+    </div>
+
+    <div id="game-interface">
+        <div id="timer-container"><div id="timer-bar"></div></div>
+        <div id="top-controls-wrapper">
+            <div id="status-pill">HAZIR</div>
+            <div id="buttons-row">
+                <button id="btn-move" class="btn-round active" onclick="window.setMode('move')">👣</button>
+                <button id="btn-h" class="btn-round" onclick="window.setMode('h')">
+                    <div style="width:24px; height:6px; background:#d7ccc8; border-radius:2px;"></div>
+                    <div id="cnt-h" class="badge">10</div>
+                </button>
+                <button id="btn-v" class="btn-round" onclick="window.setMode('v')">
+                    <div style="width:6px; height:24px; background:#d7ccc8; border-radius:2px;"></div>
+                    <div id="cnt-v" class="badge">10</div>
+                </button>
+            </div>
+        </div>
+        <div id="board-wrapper">
+            <div id="game-board">
+                <div id="ghost" class="ghost-wall"></div>
+            </div>
+        </div>
+        <div id="footer-info"><span id="role-txt">--</span></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue, update, get, onDisconnect, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+        const firebaseConfig = { apiKey: "AIzaSyCdlfLZKYQAhpcnwbpIy2Fh1RyUzZ7VwP0", authDomain: "asim-1f699.firebaseapp.com", databaseURL: "https://asim-1f699-default-rtdb.firebaseio.com", projectId: "asim-1f699", storageBucket: "asim-1f699.firebasestorage.app", messagingSenderId: "876225976084", appId: "1:876225976084:web:aac15bd666d258985b9401", measurementId: "G-SWET1XB6CK" };
+        const app = initializeApp(firebaseConfig); const db = getDatabase(app);
+        
+        let isSinglePlayer = false; let roomId = null; let myRole = null; let GAME_REF = null; let PRESENCE_REF = null;
+        let timerInterval = null; const TIME_LIMIT = 10; let timeLeft = TIME_LIMIT;
+        const CONST = { CELL: 34, GAP: 8, PAD: 12 }; const BOARD_SIZE = 390; 
+        let currentMode = 'move'; let currentScale = 1; let isRotated = false;
+        let gameState = { turn: 'blue', p1: {x:4, y:0}, p2: {x:4, y:8}, walls: [], p1_walls: 10, p2_walls: 10, status: 'waiting' };
+        const boardEl = document.getElementById('game-board'); const ghostEl = document.getElementById('ghost');
+
+        // --- PWA INSTALL ---
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').then(() => console.log('SW Registered'));
+        }
+
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const installBtn = document.getElementById('btn-install');
+            installBtn.style.display = 'block';
+        });
+
+        window.installApp = async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') document.getElementById('btn-install').style.display = 'none';
+            deferredPrompt = null;
+        };
+
+        // --- SES SİSTEMİ ---
+        let isMuted = false;
+        const bgMusic = document.getElementById('bg-music');
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        window.enterGame = () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (!isMuted) {
+                bgMusic.volume = 0.15; // MENÜ SESİ (%15)
+                bgMusic.play().catch(e => console.log("Müzik hatası:", e));
+            }
+            const splash = document.getElementById('splash-screen');
+            splash.style.opacity = '0';
+            setTimeout(() => {
+                splash.style.display = 'none';
+                document.getElementById('menu-screen').style.display = 'flex';
+            }, 500);
+        };
+
+        window.returnToMenu = () => {
+            document.getElementById('game-interface').style.display = 'none';
+            document.getElementById('game-over-screen').classList.add('hidden');
+            document.getElementById('online-menu').classList.add('hidden');
+            document.getElementById('waiting-area').classList.add('hidden');
+            document.getElementById('main-menu').classList.remove('hidden');
+            document.getElementById('menu-screen').style.display = 'flex';
+            if (!isMuted) bgMusic.volume = 0.15;
+        };
+
+        window.toggleSound = () => {
+            isMuted = !isMuted;
+            const btn = document.getElementById('btn-sound');
+            if (isMuted) {
+                btn.innerText = "🔇";
+                bgMusic.pause();
+            } else {
+                btn.innerText = "🔊";
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                bgMusic.play().catch(e=>{});
+            }
+        };
+
+        function playSound(type) {
+            if(isMuted) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'move') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+            } 
+            else if (type === 'wall') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.05);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+            }
+        }
+
+        // --- GLOBAL FUNCTIONS ---
+        window.openRules = () => { document.getElementById('rules-overlay').style.display = 'block'; document.getElementById('rules-modal').style.display = 'block'; };
+        window.closeRules = () => { document.getElementById('rules-overlay').style.display = 'none'; document.getElementById('rules-modal').style.display = 'none'; };
+        window.showOnlineMenu = () => { document.getElementById('main-menu').classList.add('hidden'); document.getElementById('online-menu').classList.remove('hidden'); document.getElementById('online-menu').style.display = 'flex'; };
+        
+        window.startBotGame = () => { 
+            isSinglePlayer = true; myRole = 'blue'; 
+            gameState = { turn: 'blue', p1: {x:4, y:0}, p2: {x:4, y:8}, walls: [], p1_walls: 10, p2_walls: 10, status: 'playing', winner: null }; 
+            startGameUI(); listenGame(); 
+        };
+        window.createRoom = async () => { isSinglePlayer = false; try { roomId = Math.floor(1000 + Math.random() * 9000).toString(); setupRefs(roomId); const snap = await get(ref(db, PRESENCE_REF)); if (snap.exists()) { window.createRoom(); return; } document.getElementById('online-menu').classList.add('hidden'); document.getElementById('waiting-area').classList.remove('hidden'); document.getElementById('waiting-area').style.display = 'block'; document.getElementById('display-code').innerText = roomId; myRole = 'blue'; initGameData(); setPresence('blue'); listenGame(); } catch(e) { alert("Hata: " + e.message); } };
+        window.joinRoom = async () => { isSinglePlayer = false; const inputVal = document.getElementById('room-code-input').value; if (inputVal.length !== 4) { alert("4 haneli kod girin."); return; } roomId = inputVal; setupRefs(roomId); try { const snap = await get(ref(db, GAME_REF)); if (!snap.exists()) { alert("Oda bulunamadı!"); return; } const presSnap = await get(ref(db, PRESENCE_REF)); const pres = presSnap.val() || {}; if (pres.blue && pres.red) { alert("Oda dolu!"); return; } myRole = 'red'; setPresence('red'); isRotated = true; update(ref(db, GAME_REF), { status: 'playing' }); startGameUI(); listenGame(); } catch(e) { alert("Bağlantı Hatası"); } };
+        window.hardReset = () => { if(isSinglePlayer) { window.startBotGame(); document.getElementById('game-over-screen').classList.add('hidden'); } else { set(ref(db, GAME_REF), { status: 'playing', turn: 'blue', p1: {x:4, y:0}, p2: {x:4, y:8}, walls: [], p1_walls: 10, p2_walls: 10, winner: null }); } };
+        window.setMode = (mode) => { if(gameState.winner) return; currentMode = mode; ghostEl.style.display = 'none'; updateUI(); };
+
+        function setupRefs(id) { GAME_REF = `rooms/${id}`; PRESENCE_REF = `rooms/${id}/presence`; }
+        function setPresence(role) { const myRef = ref(db, `${PRESENCE_REF}/${role}`); set(myRef, "online"); onDisconnect(myRef).remove(); }
+        function initGameData() { set(ref(db, GAME_REF), { status: 'waiting', turn: 'blue', p1: {x:4, y:0}, p2: {x:4, y:8}, walls: [], p1_walls: 10, p2_walls: 10, winner: null }); }
+        
+        function startGameUI() { 
+            // OYUN İÇİ SES KISIK
+            if (!isMuted) bgMusic.volume = 0.05;
+            document.getElementById('menu-screen').style.display = 'none'; document.getElementById('game-interface').style.display = 'flex'; 
+            const roleName = myRole === 'blue' ? "MAVİ" : "KIRMIZI"; const roleColor = myRole === 'blue' ? "#0d47a1" : "#b71c1c"; 
+            if(isSinglePlayer) document.getElementById('role-txt').innerHTML = `MOD: <span style="color:#d7ccc8">TEK OYUNCU</span>`; else document.getElementById('role-txt').innerHTML = `Sen: <span style="color:${roleColor}">${roleName}</span>`; 
+            document.getElementById('room-code-input').blur(); 
+            setTimeout(() => { fitBoardToScreen(); }, 150); 
+        }
+        
+        function listenGame() { 
+            if(isSinglePlayer) { render(); updateUI(); checkWinner(); startTimer(); return; } 
+            onValue(ref(db, GAME_REF), (snap) => { 
+                const val = snap.val(); if (!val) return; 
+                gameState = val; gameState.walls = val.walls || []; 
+                if (gameState.status === 'playing' && document.getElementById('menu-screen').style.display !== 'none') startGameUI(); 
+                render(); updateUI(); checkWinner(); startTimer(); 
+            }); 
+        }
+
+        // --- OYUN MANTIĞI ---
+        function startTimer() { clearInterval(timerInterval); if(gameState.winner) return; if(!isSinglePlayer && gameState.turn !== myRole) { resetTimerDisplay(); return; } if(isSinglePlayer && gameState.turn !== 'blue') { resetTimerDisplay(); return; } timeLeft = TIME_LIMIT; updateTimerDisplay(); timerInterval = setInterval(() => { timeLeft--; updateTimerDisplay(); if(timeLeft <= 0) { clearInterval(timerInterval); makeRandomMove(); } }, 1000); }
+        function resetTimerDisplay() { clearInterval(timerInterval); document.getElementById('timer-bar').style.width = '100%'; document.getElementById('timer-bar').style.background = '#ffb300'; }
+        function updateTimerDisplay() { const pct = (timeLeft / TIME_LIMIT) * 100; const bar = document.getElementById('timer-bar'); bar.style.width = pct + '%'; if(timeLeft <= 3) bar.style.background = '#d32f2f'; else bar.style.background = '#ffb300'; }
+        function makeRandomMove() { const current = (isSinglePlayer || myRole === 'blue') ? gameState.p2 : gameState.p1; const dirs = [{dx:0,dy:1},{dx:0,dy:-1},{dx:1,dy:0},{dx:-1,dy:0}]; dirs.sort(() => Math.random() - 0.5); for(let d of dirs) { let nx=current.x+d.dx, ny=current.y+d.dy; if(nx>=0 && nx<=8 && ny>=0 && ny<=8) { if(!checkWallBlock(current.x, current.y, nx, ny, gameState.walls)) { tryMove(nx, ny); return; } } } }
+        
+        function botTurn() {
+            if(gameState.winner || gameState.turn !== 'red') return;
+            document.getElementById('status-pill').innerText = "RAKİP DÜŞÜNÜYOR...";
+            setTimeout(() => {
+                let nextStep = bfsNextStep(gameState.p1, 8, gameState.walls);
+                if (nextStep && nextStep.x === gameState.p2.x && nextStep.y === gameState.p2.y) {
+                    let dx = nextStep.x - gameState.p1.x; let dy = nextStep.y - gameState.p1.y;
+                    let jumpX = nextStep.x + dx; let jumpY = nextStep.y + dy;
+                    let canJump = true;
+                    if (jumpX < 0 || jumpX > 8 || jumpY < 0 || jumpY > 8) canJump = false;
+                    else if (checkWallBlock(gameState.p1.x, gameState.p1.y, nextStep.x, nextStep.y, gameState.walls)) canJump = false;
+                    else if (checkWallBlock(nextStep.x, nextStep.y, jumpX, jumpY, gameState.walls)) canJump = false;
+                    if (canJump) nextStep = {x: jumpX, y: jumpY}; 
+                    else {
+                        const fallbackDirs = [{dx:1,dy:0}, {dx:-1,dy:0}, {dx:0,dy:1}, {dx:0,dy:-1}]; nextStep = null;
+                        for(let d of fallbackDirs) { let nx = gameState.p1.x + d.dx; let ny = gameState.p1.y + d.dy; if(nx>=0 && nx<=8 && ny>=0 && ny<=8) { if(!(nx === gameState.p2.x && ny === gameState.p2.y) && !checkWallBlock(gameState.p1.x, gameState.p1.y, nx, ny, gameState.walls)) { nextStep = {x:nx, y:ny}; break; } } }
+                    }
+                }
+                let actionTaken = false;
+                if (!actionTaken && gameState.p1_walls > 0 && gameState.p2.y < 5) {
+                    const targetY = gameState.p2.y - 1; const targetX = gameState.p2.x; const wallCandidates = [{x: targetX, y: targetY, type: 'h'}, {x: targetX - 1, y: targetY, type: 'h'}];
+                    for(let w of wallCandidates) { if(w.x >= 0 && w.x < 8 && w.y >= 0 && w.y < 8) { if(!checkCollision(w.x, w.y, w.type)) { const testWalls = [...(gameState.walls || []), w]; if(getPath(gameState.p1, 8, testWalls) && getPath(gameState.p2, 0, testWalls)) { gameState.walls = testWalls; gameState.p1_walls--; actionTaken = true; playSound('wall'); break; } } } }
+                }
+                if (!actionTaken && nextStep) { gameState.p1 = nextStep; playSound('move'); }
+                if (gameState.p1.y === 8) gameState.winner = 'red'; gameState.turn = 'blue'; render(); updateUI(); checkWinner(); startTimer();
+            }, 800);
+        }
+
+        function fitBoardToScreen() { const wrapper = document.getElementById('board-wrapper'); const w = wrapper.clientWidth; const h = wrapper.clientHeight; const minDim = Math.min(w - 20, h - 20); currentScale = minDim / BOARD_SIZE; if(currentScale > 1) currentScale = 1; let transformStr = `scale(${currentScale})`; if(isRotated && !isSinglePlayer && myRole === 'red') transformStr += ` rotate(180deg)`; boardEl.style.transform = transformStr; }
+        window.addEventListener('resize', fitBoardToScreen);
+
+        function render() {
+            Array.from(boardEl.children).forEach(c => { if(c.id !== 'ghost') boardEl.removeChild(c); });
+            for(let y=0; y<9; y++) { for(let x=0; x<9; x++) { const cell = document.createElement('div'); cell.className = 'cell'; cell.onclick = () => handleCellClick(x, y); boardEl.appendChild(cell); } }
+            renderPawn(gameState.p1, 'p1'); renderPawn(gameState.p2, 'p2'); 
+            if(gameState.walls) gameState.walls.forEach(renderWall);
+        }
+        function handleCellClick(x, y) { if(gameState.winner) return; if(isSinglePlayer && gameState.turn !== 'blue') return; if(!isSinglePlayer && gameState.turn !== myRole) return; if(currentMode === 'move') tryMove(x, y); else tryPlaceWall(x, y); }
+        function getPos(x, y) { const { CELL, GAP, PAD } = CONST; return { left: PAD + (x * (CELL + GAP)), top: PAD + (y * (CELL + GAP)) }; }
+        function renderPawn(pos, type) { const p = document.createElement('div'); p.className = `pawn ${type==='p1'?'p-red':'p-blue'}`; const { CELL, GAP, PAD } = CONST; const centerX = PAD + (pos.x * (CELL + GAP)) + (CELL / 2); const centerY = PAD + (pos.y * (CELL + GAP)) + (CELL / 2); p.style.left = centerX + 'px'; p.style.top = centerY + 'px'; boardEl.appendChild(p); }
+        function renderWall(w) { const wd = document.createElement('div'); wd.className = 'wall'; positionElement(wd, w.x, w.y, w.type); boardEl.appendChild(wd); }
+        function positionElement(el, x, y, type) { const { CELL, GAP } = CONST; const { left, top } = getPos(x, y); if(type === 'h') { el.style.width = ((CELL * 2) + GAP) + 'px'; el.style.height = GAP + 'px'; el.style.left = left + 'px'; el.style.top = (top + CELL) + 'px'; } else { el.style.width = GAP + 'px'; el.style.height = ((CELL * 2) + GAP) + 'px'; el.style.left = (left + CELL) + 'px'; el.style.top = top + 'px'; } }
+
+        boardEl.addEventListener('touchmove', handleDrag, {passive: false}); boardEl.addEventListener('mousemove', handleDrag); boardEl.addEventListener('touchend', handleDrop); boardEl.addEventListener('mouseup', handleDrop);
+        let lastGhostPos = null;
+        function handleDrag(e) {
+            if(currentMode === 'move') return; e.preventDefault();
+            let clientX = e.touches ? e.touches[0].clientX : e.clientX; let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            if(e.touches) clientY -= 70; // Offset
+            const rect = boardEl.getBoundingClientRect(); let visualX = clientX - rect.left; let visualY = clientY - rect.top; let originalX = visualX / currentScale; let originalY = visualY / currentScale;
+            if(isRotated && !isSinglePlayer && myRole==='red') { originalX = BOARD_SIZE - originalX; originalY = BOARD_SIZE - originalY; }
+            const { CELL, GAP, PAD } = CONST; const step = CELL + GAP; const gx = Math.floor((originalX - PAD + (GAP/2)) / step); const gy = Math.floor((originalY - PAD + (GAP/2)) / step);
+            if(gx < 0 || gx > 8 || gy < 0 || gy > 8) { ghostEl.style.display='none'; lastGhostPos=null; return; }
+            if(currentMode==='h' && gx>=8) return; if(currentMode==='v' && gy>=8) return;
+            ghostEl.style.display = 'block'; ghostEl.className = 'ghost-wall';
+            positionElement(ghostEl, gx, gy, currentMode);
+            const currentWalls = gameState.walls || [];
+            const collision = checkCollision(gx, gy, currentMode); const tempWalls = [...currentWalls, {x: gx, y: gy, type: currentMode}]; const pathBlock = !pathExists(tempWalls);
+            if(collision || pathBlock) { ghostEl.classList.add('invalid'); lastGhostPos = null; } else { ghostEl.classList.remove('invalid'); lastGhostPos = {x: gx, y: gy}; }
+        }
+        function handleDrop() { if(currentMode === 'move') return; if(lastGhostPos) tryPlaceWall(lastGhostPos.x, lastGhostPos.y); ghostEl.style.display = 'none'; lastGhostPos = null; }
+        function updateUI() { ['move','h','v'].forEach(m => { const btn = document.getElementById(`btn-${m}`); if(currentMode === m) btn.classList.add('active'); else btn.classList.remove('active'); }); const p1W = gameState.p1_walls; const p2W = gameState.p2_walls; const myW = (isSinglePlayer || myRole === 'blue') ? p2W : p1W; document.getElementById('cnt-h').innerText = myW; document.getElementById('cnt-v').innerText = myW; if(myW <= 0 && currentMode !== 'move') window.setMode('move'); const pill = document.getElementById('status-pill'); if(isSinglePlayer) { if(gameState.turn === 'blue') { pill.innerText = "SIRA SENDE"; pill.style.color="#a5d6a7"; } else { pill.innerText = "RAKİP DÜŞÜNÜYOR..."; pill.style.color="#ef9a9a"; } } else { if(gameState.turn === myRole) { pill.innerText = "SIRA SENDE"; pill.style.color="#a5d6a7"; } else { pill.innerText = "RAKİP BEKLENİYOR"; pill.style.color="#ef9a9a"; } } }
+        
+        function checkWinner() { 
+            if(gameState.winner) { 
+                if(!isMuted) bgMusic.volume = 0.15;
+                clearInterval(timerInterval); 
+                document.getElementById('game-over-screen').classList.remove('hidden'); 
+                const wName = gameState.winner === 'blue' ? "MAVİ" : "KIRMIZI"; 
+                const wColor = gameState.winner === 'blue' ? "var(--p2-color)" : "var(--p1-color)"; 
+                document.getElementById('winner-txt').innerHTML = `<span style="color:${wColor}">${wName} KAZANDI</span>`; 
+            } else { 
+                document.getElementById('game-over-screen').classList.add('hidden'); 
+            } 
+        }
+
+        function checkCollision(x, y, type) { if(!gameState.walls) return false; return gameState.walls.some(w => { if(w.x===x && w.y===y && w.type===type) return true; if(w.x===x && w.y===y && w.type!==type) return true; if(type==='h' && w.type==='h' && w.y===y && Math.abs(w.x-x)===1) return true; if(type==='v' && w.type==='v' && w.x===x && Math.abs(w.y-y)===1) return true; return false; }); }
+        function pathExists(walls) { return getPath(gameState.p1, 8, walls) && getPath(gameState.p2, 0, walls); }
+        function getPath(start, targetY, walls) { let q = [{pos:start, path:[]}]; let visited = new Set([`${start.x},${start.y}`]); while(q.length) { let {pos, path} = q.shift(); if(pos.y === targetY) return path; const dirs = [{dx:0,dy:1},{dx:0,dy:-1},{dx:1,dy:0},{dx:-1,dy:0}]; for(let d of dirs) { let nx=pos.x+d.dx, ny=pos.y+d.dy; if(nx>=0 && nx<=8 && ny>=0 && ny<=8) { if(!visited.has(`${nx},${ny}`) && !checkWallBlock(pos.x, pos.y, nx, ny, walls)) { visited.add(`${nx},${ny}`); q.push({pos:{x:nx, y:ny}, path:[...path, {x:nx, y:ny}]}); } } } } return null; }
+        function bfsNextStep(start, targetY, walls) { let path = getPath(start, targetY, walls); return path && path.length > 0 ? path[0] : null; }
+        function checkWallBlock(cx, cy, tx, ty, walls) { if(!walls) return false; if(ty > cy) return walls.some(w => w.type==='h' && w.y===cy && (w.x===cx || w.x===cx-1)); if(ty < cy) return walls.some(w => w.type==='h' && w.y===ty && (w.x===cx || w.x===cx-1)); if(tx > cx) return walls.some(w => w.type==='v' && w.x===cx && (w.y===cy || w.y===cy-1)); if(tx < cx) return walls.some(w => w.type==='v' && w.x===tx && (w.y===cy || w.y===cy-1)); return false; }
+
+        function tryMove(tx, ty) {
+            const current = (isSinglePlayer || myRole === 'blue') ? gameState.p2 : gameState.p1;
+            const opponent = (isSinglePlayer || myRole === 'blue') ? gameState.p1 : gameState.p2;
+            const safeWalls = gameState.walls || [];
+
+            if (tx === opponent.x && ty === opponent.y) {
+                const dx = tx - current.x; const dy = ty - current.y;
+                if (Math.abs(dx) + Math.abs(dy) !== 1) return; 
+                const jumpX = tx + dx; const jumpY = ty + dy;
+                if (jumpX < 0 || jumpX > 8 || jumpY < 0 || jumpY > 8) return;
+                if (checkWallBlock(tx, ty, jumpX, jumpY, safeWalls)) return;
+                tx = jumpX; ty = jumpY;
+            } else {
+                const dist = Math.abs(tx - current.x) + Math.abs(ty - current.y);
+                if (dist !== 1) return;
+                if (checkWallBlock(current.x, current.y, tx, ty, safeWalls)) return;
+                if(tx === opponent.x && ty === opponent.y) return;
+            }
+
+            playSound('move');
+
+            if(isSinglePlayer) {
+                gameState.p2 = {x: tx, y: ty}; if(ty === 0) gameState.winner = 'blue';
+                gameState.turn = 'red'; render(); updateUI(); checkWinner(); startTimer(); if(!gameState.winner) botTurn();
+            } else {
+                if(myRole === 'blue') gameState.p2 = {x: tx, y: ty}; else gameState.p1 = {x: tx, y: ty};
+                if(myRole === 'blue' && ty === 0) gameState.winner = 'blue';
+                if(myRole === 'red' && ty === 8) gameState.winner = 'red';
+                gameState.turn = (myRole === 'blue') ? 'red' : 'blue';
+                render(); updateUI(); startTimer();
+
+                const updates = {};
+                updates[`${GAME_REF}/${myRole==='blue'?'p2':'p1'}`] = {x: tx, y: ty};
+                if(myRole==='blue' && ty===0) updates[`${GAME_REF}/winner`] = 'blue';
+                if(myRole==='red' && ty===8) updates[`${GAME_REF}/winner`] = 'red';
+                updates[`${GAME_REF}/turn`] = myRole === 'blue' ? 'red' : 'blue';
+                update(ref(db), updates);
+            }
+        }
+
+        function tryPlaceWall(x, y) {
+            if(currentMode === 'h' && x >= 8) return; 
+            if(currentMode === 'v' && y >= 8) return;
+            const wallsLeft = (isSinglePlayer || myRole === 'blue') ? gameState.p2_walls : gameState.p1_walls;
+            if(wallsLeft <= 0) return;
+            if(checkCollision(x, y, currentMode)) return;
+            
+            const currentWalls = gameState.walls || [];
+            const tempWalls = [...currentWalls, {x, y, type: currentMode}];
+            
+            if(!pathExists(tempWalls)) { alert("Yol kapatılamaz!"); return; }
+
+            playSound('wall');
+
+            if(isSinglePlayer) {
+                gameState.walls = tempWalls;
+                gameState.p2_walls--; gameState.turn = 'red';
+                window.setMode('move'); render(); updateUI(); startTimer(); botTurn();
+            } else {
+                gameState.walls = tempWalls; 
+                if(myRole === 'blue') gameState.p2_walls--; else gameState.p1_walls--;
+                gameState.turn = (myRole === 'blue') ? 'red' : 'blue';
+                window.setMode('move'); 
+                render(); updateUI(); startTimer();
+
+                const updates = {};
+                updates[`${GAME_REF}/walls`] = tempWalls;
+                updates[`${GAME_REF}/turn`] = myRole === 'blue' ? 'red' : 'blue';
+                if(myRole === 'blue') updates[`${GAME_REF}/p2_walls`] = wallsLeft - 1;
+                else updates[`${GAME_REF}/p1_walls`] = wallsLeft - 1;
+                update(ref(db), updates);
+            }
+        }
+    </script>
+</body>
+</html>
